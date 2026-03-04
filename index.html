@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F1T — Performance Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,500;0,700;0,900;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body class="stealth-mode">
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-inner">
+            <h1 class="splash-logo">F<span class="slash">1</span>T</h1>
+            <svg class="ecg-line" viewBox="0 0 300 60" preserveAspectRatio="none">
+                <path d="M0,30 L80,30 L95,5 L110,55 L125,15 L140,45 L155,30 L300,30" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="splash-loading">
+                <div class="loading-bar"><div class="loading-fill"></div></div>
+                <span class="loading-text">INITIALIZING TELEMETRY</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="social-receipt" class="social-receipt">
+        <div class="receipt-header"><h2>F<span>1</span>T TELEMETRY</h2><span id="receipt-date"></span></div>
+        <div class="receipt-body">
+            <div class="receipt-readiness">
+                <span style="font-size:12px;color:#888;text-transform:uppercase;">System Readiness</span>
+                <h3 id="receipt-readiness-score" style="font-size:48px;color:#00e676;margin:0;">100%</h3>
+            </div>
+            <div id="receipt-workouts" class="receipt-workouts"></div>
+            <div id="receipt-prs" class="receipt-prs"></div>
+        </div>
+        <div class="receipt-footer">ENGINEERED FOR ELITE ADAPTATION</div>
+    </div>
+
+    <div class="animated-bg"><div class="grid-overlay"></div></div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <header>
+        <div class="header-content">
+            <div class="header-left">
+                <h1 class="text-logo">F<span class="slash">1</span>T</h1>
+                <div class="header-date mono" id="header-date-display"></div>
+            </div>
+            <nav class="app-tabs">
+                <button class="tab-btn active haptic-btn" data-target="dashboard-view">Dashboard</button>
+                <button class="tab-btn haptic-btn" data-target="progress-view">Metrics</button>
+                <button class="tab-btn haptic-btn" data-target="bodyweight-view">Body</button>
+                <button class="tab-btn haptic-btn" data-target="settings-view">System</button>
+            </nav>
+        </div>
+    </header>
+
+    <div id="deload-banner" class="deload-banner hidden">
+        ⚠ CNS FATIGUE CRITICAL — AUTO-DELOAD PROTOCOL ACTIVE (-30% LOAD PRESCRIBED)
+    </div>
+
+    <main id="app-main-container">
+
+        <div id="dashboard-view" class="view-section active-view skeleton-wrap">
+            <div class="dashboard-layout">
+                <div class="left-column">
+                    <div class="stats-row">
+                        <div class="stat-chip glass-panel reveal">
+                            <div class="readiness-ring-wrapper">
+                                <svg class="readiness-ring" viewBox="0 0 36 36">
+                                    <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    <path id="readiness-ring-fill" class="ring-fill" stroke-dasharray="100, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                </svg>
+                                <div class="readiness-score" id="readiness-score-text">100</div>
+                            </div>
+                            <div class="stat-chip-info">
+                                <span class="stat-label">READINESS</span>
+                                <span id="readiness-status" class="stat-value accent-text">Primed</span>
+                            </div>
+                        </div>
+                        <div class="stat-chip glass-panel reveal">
+                            <div class="stat-emoji">🔥</div>
+                            <div class="stat-chip-info">
+                                <span class="stat-label">STREAK</span>
+                                <span id="current-streak" class="stat-value num-counter" data-target="0">0</span>
+                                <span class="stat-sub">days</span>
+                            </div>
+                        </div>
+                        <div class="stat-chip glass-panel reveal">
+                            <div class="stat-emoji">⚡</div>
+                            <div class="stat-chip-info">
+                                <span class="stat-label">THIS WEEK</span>
+                                <span id="weekly-session-count" class="stat-value num-counter" data-target="0">0</span>
+                                <span class="stat-sub">sessions</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="recovery-map-container glass-panel interactive-card reveal">
+                        <div class="panel-header">
+                            <div>
+                                <h3>RECOVERY MAP</h3>
+                                <p class="panel-sub">72-hour localized fatigue decay</p>
+                            </div>
+                            <div class="legend-row">
+                                <span class="legend-dot fresh"></span><span class="legend-text">Fresh</span>
+                                <span class="legend-dot fatigued"></span><span class="legend-text">Fatigued</span>
+                            </div>
+                        </div>
+                        <div class="anatomy-container">
+                            <div class="anatomy-figure">
+                                <svg viewBox="0 0 200 480" class="anatomy-svg">
+                                    <defs><filter id="glow-filter" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="coloredBlur" /><feMerge><feMergeNode in="coloredBlur" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+                                    <path class="body-base" d="M100,10 C110,10 115,20 115,30 C115,40 108,45 108,50 C115,50 125,55 135,62 C150,70 160,85 165,110 C170,135 175,160 180,185 C185,210 190,225 185,230 C180,235 170,220 165,200 C160,180 155,160 150,150 C148,150 145,170 145,190 C140,210 135,240 135,260 C135,300 140,340 135,380 C130,420 135,460 135,465 C138,470 142,475 135,475 C125,475 120,470 115,460 C110,440 105,380 100,360 C95,380 90,440 85,460 C80,470 75,475 65,475 C58,475 62,470 65,465 C65,460 70,420 65,380 C60,340 65,300 65,260 C65,240 60,210 55,190 C55,170 52,150 50,150 C45,160 40,180 35,200 C30,220 20,235 15,230 C10,225 15,210 20,185 C25,160 30,135 35,110 C40,85 50,70 65,62 C75,55 85,50 92,50 C92,45 85,40 85,30 C85,20 90,10 100,10 Z" />
+                                    <path class="body-details" d="M100,30 L100,50 M85,60 C90,70 110,70 115,60 M100,60 L100,130 M70,100 C85,110 115,110 130,100 M100,130 L100,230 M80,160 C90,165 110,165 120,160 M80,190 C90,195 110,195 120,190 M65,240 C80,230 120,230 135,240 M65,330 C75,320 95,320 95,330 M135,330 C125,320 105,320 105,330 M70,390 L90,390 M130,390 L110,390 M85,455 L75,470 M115,455 L125,470 M55,120 L45,150 M145,120 L155,150" />
+                                    <path class="map-muscle map-Chest" data-muscle="Chest" d="M100,60 C85,60 70,65 65,85 C65,105 85,110 100,110 Z"><title>Chest</title></path>
+                                    <path class="map-muscle map-Chest" data-muscle="Chest" d="M100,60 C115,60 130,65 135,85 C135,105 115,110 100,110 Z"><title>Chest</title></path>
+                                    <path class="map-muscle map-Core" data-muscle="Core" d="M98,115 C85,115 80,120 75,160 C70,190 85,225 98,230 Z"><title>Core</title></path>
+                                    <path class="map-muscle map-Core" data-muscle="Core" d="M102,115 C115,115 120,120 125,160 C130,190 115,225 102,230 Z"><title>Core</title></path>
+                                    <path class="map-muscle map-Shoulders" data-muscle="Shoulders" d="M65,60 C55,65 42,80 38,105 C48,110 60,100 65,85 Z"><title>Shoulders</title></path>
+                                    <path class="map-muscle map-Shoulders" data-muscle="Shoulders" d="M135,60 C145,65 158,80 162,105 C152,110 140,100 135,85 Z"><title>Shoulders</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M38,110 C32,130 28,150 35,170 C45,165 52,140 55,120 Z"><title>Biceps</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M162,110 C168,130 172,150 165,170 C155,165 148,140 145,120 Z"><title>Biceps</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M35,175 C25,185 20,210 25,220 C32,215 40,195 48,185 Z"><title>Forearms</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M165,175 C175,185 180,210 175,220 C168,215 160,195 152,185 Z"><title>Forearms</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M98,240 C80,240 65,250 65,290 C65,330 75,350 90,355 C95,340 98,290 98,240 Z"><title>Quads</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M102,240 C120,240 135,250 135,290 C135,330 125,350 110,355 C105,340 102,290 102,240 Z"><title>Quads</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M88,365 C75,385 65,420 75,450 C85,445 92,410 95,365 Z"><title>Calves</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M112,365 C125,385 135,420 125,450 C115,445 108,410 105,365 Z"><title>Calves</title></path>
+                                </svg>
+                                <span class="anatomy-label">FRONT</span>
+                            </div>
+                            <div class="anatomy-figure">
+                                <svg viewBox="0 0 200 480" class="anatomy-svg">
+                                    <path class="body-base" d="M100,10 C110,10 115,20 115,30 C115,40 108,45 108,50 C115,50 125,55 135,62 C150,70 160,85 165,110 C170,135 175,160 180,185 C185,210 190,225 185,230 C180,235 170,220 165,200 C160,180 155,160 150,150 C148,150 145,170 145,190 C140,210 135,240 135,260 C135,300 140,340 135,380 C130,420 135,460 135,465 C138,470 142,475 135,475 C125,475 120,470 115,460 C110,440 105,380 100,360 C95,380 90,440 85,460 C80,470 75,475 65,475 C58,475 62,470 65,465 C65,460 70,420 65,380 C60,340 65,300 65,260 C65,240 60,210 55,190 C55,170 52,150 50,150 C45,160 40,180 35,200 C30,220 20,235 15,230 C10,225 15,210 20,185 C25,160 30,135 35,110 C40,85 50,70 65,62 C75,55 85,50 92,50 C92,45 85,40 85,30 C85,20 90,10 100,10 Z" />
+                                    <path class="body-details" d="M100,30 L100,50 M100,50 L100,230 M85,60 C90,70 110,70 115,60 M65,110 C80,120 120,120 135,110 M75,160 C85,170 115,170 125,160 M65,240 C80,230 120,230 135,240 M65,330 C75,320 95,320 95,330 M135,330 C125,320 105,320 105,330 M55,120 L45,150 M145,120 L155,150" />
+                                    <path class="map-muscle map-Back" data-muscle="Back" d="M100,50 C90,60 70,70 65,80 C80,100 95,120 100,130 C105,120 120,100 135,80 C130,70 110,60 100,50 Z"><title>Traps</title></path>
+                                    <path class="map-muscle map-Back" data-muscle="Back" d="M98,135 C80,125 65,125 60,150 C60,180 85,210 98,220 Z"><title>Lats</title></path>
+                                    <path class="map-muscle map-Back" data-muscle="Back" d="M102,135 C120,125 135,125 140,150 C140,180 115,210 102,220 Z"><title>Lats</title></path>
+                                    <path class="map-muscle map-Shoulders" data-muscle="Shoulders" d="M65,65 C55,70 42,90 40,110 C50,115 60,100 65,95 Z"><title>Rear Delts</title></path>
+                                    <path class="map-muscle map-Shoulders" data-muscle="Shoulders" d="M135,65 C145,70 158,90 160,110 C150,115 140,100 135,95 Z"><title>Rear Delts</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M42,110 C35,130 30,160 40,170 C48,160 55,140 55,120 Z"><title>Triceps</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M158,110 C165,130 170,160 160,170 C152,160 145,140 145,120 Z"><title>Triceps</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M38,175 C25,190 18,215 22,225 C28,220 35,195 45,180 Z"><title>Forearms</title></path>
+                                    <path class="map-muscle map-Arms" data-muscle="Arms" d="M162,175 C175,190 182,215 178,225 C172,220 165,195 155,180 Z"><title>Forearms</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M98,230 C80,230 65,245 65,275 C80,285 98,265 98,230 Z"><title>Glutes</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M102,230 C120,230 135,245 135,275 C120,285 102,265 102,230 Z"><title>Glutes</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M96,280 C80,290 65,330 70,355 C80,350 95,310 98,280 Z"><title>Hamstrings</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M104,280 C120,290 135,330 130,355 C120,350 105,310 102,280 Z"><title>Hamstrings</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M85,365 C70,385 65,420 75,450 C85,445 92,410 95,365 Z"><title>Calves</title></path>
+                                    <path class="map-muscle map-Legs" data-muscle="Legs" d="M115,365 C130,385 135,420 125,450 C115,445 108,410 105,365 Z"><title>Calves</title></path>
+                                </svg>
+                                <span class="anatomy-label">BACK</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="calendar-container glass-panel interactive-card reveal">
+                        <div class="calendar-header">
+                            <button id="prev-month" class="cal-nav haptic-btn">‹</button>
+                            <h3 id="month-year-display">Month Year</h3>
+                            <button id="next-month" class="cal-nav haptic-btn">›</button>
+                        </div>
+                        <div class="calendar-days-of-week">
+                            <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+                        </div>
+                        <div id="calendar-grid" class="calendar-grid"></div>
+                    </div>
+                </div>
+
+                <div class="right-column">
+                    <div id="ai-coach-module" class="glass-panel interactive-card reveal hidden ai-module">
+                        <div class="ai-header">
+                            <span class="ai-badge">⬡ AI INSIGHT</span>
+                            <div class="ai-pulse-dot"></div>
+                        </div>
+                        <p id="ai-coach-reasoning" class="ai-text">Analyzing data...</p>
+                        <div id="ai-injury-warning" class="ai-injury hidden">
+                            <span class="injury-icon">⚠</span>
+                            <p id="injury-reasoning"></p>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel interactive-card reveal volume-panel">
+                        <div class="panel-header">
+                            <h3>WEEKLY VOLUME</h3>
+                            <span class="panel-sub">Goal: 12 sets/muscle</span>
+                        </div>
+                        <div id="weekly-volume-bars" class="volume-bars"></div>
+                    </div>
+
+                    <div class="workout-header-card glass-panel interactive-card reveal">
+                        <div class="workout-top-row">
+                            <h3 id="selected-date-title">TODAY'S WORKOUTS</h3>
+                            <div class="header-actions">
+                                <button id="share-workout-btn" class="icon-btn hidden haptic-btn" title="Share">📤</button>
+                                <button id="share-image-btn" class="icon-btn hidden haptic-btn accent-fill" title="Export">📸</button>
+                            </div>
+                        </div>
+                        <div class="search-wrap">
+                            <span class="search-icon">⌕</span>
+                            <input type="text" id="search-workouts" placeholder="Filter log..." />
+                        </div>
+                    </div>
+
+                    <div id="workout-list"></div>
+                </div>
+            </div>
+            <button id="add-btn" class="add-btn haptic-btn" title="Log Workout">+</button>
+        </div>
+
+        <div id="progress-view" class="view-section skeleton-wrap">
+            <div class="progress-summary-cards">
+                <div class="prog-card glass-panel interactive-card reveal">
+                    <h4>LIFETIME SETS</h4>
+                    <span id="prog-lifetime-sets" class="prog-value num-counter" data-target="0">0</span>
+                </div>
+                <div class="prog-card glass-panel interactive-card reveal">
+                    <h4>WORKOUTS</h4>
+                    <span id="prog-total-workouts" class="prog-value num-counter" data-target="0">0</span>
+                </div>
+                <div class="prog-card glass-panel interactive-card reveal">
+                    <h4>BEST STREAK</h4>
+                    <span id="prog-best-streak" class="prog-value num-counter" data-target="0">0</span>
+                </div>
+                <div class="prog-card glass-panel interactive-card reveal">
+                    <h4>TOTAL VOLUME</h4>
+                    <span id="prog-total-volume" class="prog-value">0<small>kg</small></span>
+                </div>
+            </div>
+
+            <div class="heatmap-card glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>365-DAY FREQUENCY</h3><p class="panel-sub">Daily volume intensity over the past year</p></div>
+                <div id="yearly-heatmap" class="heatmap-grid"></div>
+                <div class="heatmap-legend">
+                    <span>Rest</span>
+                    <div class="legend-cell l0"></div><div class="legend-cell l1"></div>
+                    <div class="legend-cell l2"></div><div class="legend-cell l3"></div><div class="legend-cell l4"></div>
+                    <span>Heavy</span>
+                </div>
+            </div>
+
+            <div class="muscle-hud-container glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>MUSCLE GROUP FOCUS</h3><p class="panel-sub">Lifetime set distribution</p></div>
+                <div id="muscle-hud" class="muscle-hud-grid"></div>
+            </div>
+
+            <div class="chart-container glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>VOLUME LOAD TREND</h3><p class="panel-sub">Total sets over last 7 active days</p></div>
+                <div class="canvas-wrapper"><canvas id="volumeChart"></canvas></div>
+            </div>
+
+            <div class="pr-board-container glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>ABSOLUTE STRENGTH — PRs</h3><p class="panel-sub">All-time heaviest lifts</p></div>
+                <div id="pr-list" class="pr-grid"></div>
+            </div>
+
+            <div class="calculator-container glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>1RM ESTIMATOR</h3><p class="panel-sub">Epley formula</p></div>
+                <div class="calc-row">
+                    <div class="calc-input-wrap">
+                        <label class="form-label">WEIGHT</label>
+                        <input type="number" id="calc-weight" placeholder="100">
+                    </div>
+                    <div class="calc-input-wrap">
+                        <label class="form-label">REPS</label>
+                        <input type="number" id="calc-reps" placeholder="8">
+                    </div>
+                    <button id="calculate-1rm" class="calc-submit haptic-btn">CALC</button>
+                </div>
+                <div id="calc-result" class="calc-result">
+                    <span class="calc-label">ESTIMATED MAX</span>
+                    <span class="calc-value">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="bodyweight-view" class="view-section skeleton-wrap">
+            <div class="bw-summary-card glass-panel interactive-card reveal">
+                <div class="bw-stats-row">
+                    <div class="bw-stat"><span class="bw-label">CURRENT</span><span id="bw-current" class="bw-val accent-text">—</span></div>
+                    <div class="bw-stat"><span class="bw-label">STARTING</span><span id="bw-start" class="bw-val">—</span></div>
+                    <div class="bw-stat"><span class="bw-label">CHANGE</span><span id="bw-change" class="bw-val">—</span></div>
+                    <div class="bw-stat"><span class="bw-label">ENTRIES</span><span id="bw-entries" class="bw-val">0</span></div>
+                </div>
+                <button id="log-bw-btn" class="primary-btn haptic-btn" style="margin-top:20px;width:100%;">+ LOG BODY WEIGHT</button>
+            </div>
+
+            <div class="glass-panel interactive-card reveal" style="padding:25px;margin-bottom:24px;">
+                <div class="panel-header"><h3>BODY WEIGHT TREND</h3><p class="panel-sub">Last 30 entries</p></div>
+                <div class="canvas-wrapper"><canvas id="bwChart"></canvas></div>
+            </div>
+
+            <div class="glass-panel interactive-card reveal" style="padding:25px;margin-bottom:24px;">
+                <div class="panel-header"><h3>WEIGHT LOG</h3></div>
+                <div id="bw-log-list" class="bw-log-list"></div>
+            </div>
+        </div>
+
+        <div id="settings-view" class="view-section skeleton-wrap">
+            <div class="settings-container glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>SYSTEM PREFERENCES</h3></div>
+                <div class="setting-section">
+                    <label class="setting-label">THEME MODE</label>
+                    <div class="theme-toggle-row">
+                        <button class="mode-btn active haptic-btn" data-mode="stealth">OLED STEALTH</button>
+                        <button class="mode-btn haptic-btn" data-mode="deepsea">DEEP SEA</button>
+                    </div>
+                </div>
+                <div class="setting-section">
+                    <label class="setting-label">ACCENT COLOR</label>
+                    <div class="theme-selector">
+                        <button class="swatch active haptic-btn" data-color="#e3000f" data-glow="rgba(227,0,15,0.4)" style="background:#e3000f;"></button>
+                        <button class="swatch haptic-btn" data-color="#00d2ff" data-glow="rgba(0,210,255,0.4)" style="background:#00d2ff;"></button>
+                        <button class="swatch haptic-btn" data-color="#00e676" data-glow="rgba(0,230,118,0.4)" style="background:#00e676;"></button>
+                        <button class="swatch haptic-btn" data-color="#b388ff" data-glow="rgba(179,136,255,0.4)" style="background:#b388ff;"></button>
+                        <button class="swatch haptic-btn" data-color="#ffd700" data-glow="rgba(255,215,0,0.4)" style="background:#ffd700;"></button>
+                        <button class="swatch haptic-btn" data-color="#ff6b35" data-glow="rgba(255,107,53,0.4)" style="background:#ff6b35;"></button>
+                    </div>
+                </div>
+                <div class="setting-section">
+                    <div class="setting-toggle-item">
+                        <span>Haptic Feedback 📳</span>
+                        <label class="custom-toggle"><input type="checkbox" id="sfx-toggle" checked><span class="toggle-slider"></span></label>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-container glass-panel interactive-card reveal">
+                <div class="panel-header"><h3>DATA MANAGEMENT</h3></div>
+                <p class="panel-sub" style="margin-bottom:20px;">Export telemetry for analysis or restore from backup.</p>
+                <div class="settings-actions">
+                    <button id="export-btn" class="settings-btn export-btn haptic-btn">📥 Export JSON</button>
+                    <input type="file" id="import-file" accept=".json" style="display:none;" />
+                    <button id="import-btn" class="settings-btn import-btn haptic-btn">📤 Import JSON</button>
+                    <button id="wipe-data-btn" class="settings-btn wipe-btn haptic-btn">⚠ Purge Database</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <button id="back-to-top" class="back-top haptic-btn">↑</button>
+
+    <div id="rest-timer" class="rest-timer hidden glass-panel">
+        <div class="timer-label">REST</div>
+        <div class="timer-ring-container">
+            <svg class="timer-ring" viewBox="0 0 36 36">
+                <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path id="timer-ring-fill" class="ring-fill" stroke-dasharray="100,100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <span id="timer-text" class="mono">01:00</span>
+        </div>
+        <div class="timer-controls">
+            <button class="timer-preset haptic-btn" data-time="60">60s</button>
+            <button class="timer-preset haptic-btn" data-time="90">90s</button>
+            <button class="timer-preset haptic-btn" data-time="120">2m</button>
+            <button class="timer-preset haptic-btn" data-time="180">3m</button>
+        </div>
+        <button id="stop-timer-btn" class="stop-timer-btn haptic-btn">✕</button>
+    </div>
+
+    <div id="bio-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:400px;text-align:center;">
+            <span class="modal-badge">DAILY CHECK-IN</span>
+            <h2>CNS Calibration</h2>
+            <p class="panel-sub" style="margin-bottom:25px;">Calibrating system readiness scores.</p>
+            <div class="slider-group">
+                <label class="slider-label-row"><span>Sleep Quality</span><span id="sleep-val" class="accent-text mono">3 / 5</span></label>
+                <input type="range" id="sleep-slider" min="1" max="5" value="3" class="rpe-slider" />
+            </div>
+            <div class="slider-group" style="margin-bottom:25px;">
+                <label class="slider-label-row"><span>Soreness / Stress</span><span id="stress-val" class="accent-text mono">3 / 5</span></label>
+                <input type="range" id="stress-slider" min="1" max="5" value="3" class="rpe-slider" />
+            </div>
+            <button id="save-bio-btn" class="primary-btn haptic-btn" style="width:100%;">COMMIT BIO-METRICS</button>
+        </div>
+    </div>
+
+    <div id="bw-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:380px;">
+            <span class="modal-badge">LOG WEIGHT</span>
+            <h2>Body Composition</h2>
+            <div class="form-field"><label class="form-label">DATE</label><input type="date" id="bw-date" /></div>
+            <div class="form-field"><label class="form-label">WEIGHT (kg)</label><input type="number" id="bw-weight-input" step="0.1" placeholder="80.5" /></div>
+            <div class="form-field"><label class="form-label">NOTES (optional)</label><input type="text" id="bw-notes-input" placeholder="Morning fasted..." /></div>
+            <div class="form-actions" style="margin-top:20px;">
+                <button type="button" id="cancel-bw-btn" class="secondary-btn haptic-btn">Cancel</button>
+                <button type="button" id="save-bw-btn" class="primary-btn haptic-btn">Log</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="warmup-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:450px;">
+            <span class="modal-badge">WARM-UP</span>
+            <h2>Smart Protocol</h2>
+            <p class="panel-sub" id="warmup-target-text" style="margin-bottom:20px;">Target: — kg</p>
+            <div id="warmup-sets-container" class="warmup-sets"></div>
+            <div class="plate-viz">
+                <h4 class="form-label" style="text-align:center;margin-bottom:15px;">PLATE MATH — PER SIDE</h4>
+                <div class="barbell-row">
+                    <div id="plate-visual-left" class="plate-side"></div>
+                    <div class="barbell-center"></div>
+                    <div id="plate-visual-right" class="plate-side"></div>
+                </div>
+                <p id="plate-text-output" class="plate-text"></p>
+                <p style="text-align:center;font-size:10px;color:var(--muted);margin-top:4px;">Assumes 20kg barbell.</p>
+            </div>
+            <button type="button" id="close-warmup-btn" class="secondary-btn haptic-btn" style="width:100%;margin-top:20px;">Close</button>
+        </div>
+    </div>
+
+    <div id="workout-modal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <span class="modal-badge" id="modal-mode-badge">LOG TELEMETRY</span>
+            <h2 id="modal-title">New Entry</h2>
+            <form id="workout-form">
+                <div class="form-field"><label class="form-label">DATE</label><input type="date" id="date" required /></div>
+                <div class="setting-toggle-item modal-toggle">
+                    <span>Recovery Day 🧘‍♂️</span>
+                    <label class="custom-toggle"><input type="checkbox" id="rest-day-checkbox"><span class="toggle-slider"></span></label>
+                </div>
+                <div id="standard-inputs" class="standard-inputs">
+                    <div class="form-field">
+                        <label class="form-label">MOVEMENT</label>
+                        <select id="exercise" required>
+                            <option value="">Select movement...</option>
+                            <optgroup label="Custom" id="custom-optgroup" data-group="Custom"></optgroup>
+                            <optgroup label="Chest" data-group="Chest">
+                                <option>Bench Press</option><option>Incline Bench Press</option>
+                                <option>Dumbbell Flyes</option><option>Push-ups</option><option>Cable Crossovers</option>
+                            </optgroup>
+                            <optgroup label="Back" data-group="Back">
+                                <option>Deadlift</option><option>Pull-ups</option>
+                                <option>Barbell Row</option><option>Lat Pulldown</option><option>Seated Cable Row</option>
+                            </optgroup>
+                            <optgroup label="Legs" data-group="Legs">
+                                <option>Squat</option><option>Leg Press</option><option>Lunges</option>
+                                <option>Romanian Deadlift</option><option>Calf Raises</option><option>Leg Extensions</option>
+                            </optgroup>
+                            <optgroup label="Shoulders" data-group="Shoulders">
+                                <option>Overhead Press</option><option>Lateral Raises</option>
+                                <option>Front Raises</option><option>Face Pulls</option>
+                            </optgroup>
+                            <optgroup label="Arms" data-group="Arms">
+                                <option>Barbell Curls</option><option>Hammer Curls</option>
+                                <option>Tricep Pushdowns</option><option>Skull Crushers</option><option>Dips</option>
+                            </optgroup>
+                            <optgroup label="Core" data-group="Core">
+                                <option>Crunches</option><option>Plank</option>
+                                <option>Russian Twists</option><option>Hanging Leg Raises</option>
+                            </optgroup>
+                            <option value="ADD_CUSTOM" style="color:var(--accent);font-weight:bold;">+ Define Custom Movement...</option>
+                        </select>
+                    </div>
+                    <div class="input-row">
+                        <div class="form-field"><label class="form-label">SETS</label><input type="number" id="sets" min="1" placeholder="4" required /></div>
+                        <div class="form-field"><label class="form-label">REPS</label><input type="number" id="reps" min="1" placeholder="8" required /></div>
+                        <div class="form-field"><label class="form-label">LOAD (kg)</label><input type="number" id="weight" min="0" step="0.5" placeholder="100" required /></div>
+                    </div>
+                    <div class="form-field"><label class="form-label">NOTES</label><textarea id="workout-notes" placeholder="Performance notes..." rows="2"></textarea></div>
+                    <div class="rpe-container">
+                        <div class="rpe-labels"><span class="form-label">PERCEIVED EXERTION (RPE)</span><span id="rpe-val" class="mono accent-text">7 — Hard</span></div>
+                        <input type="range" id="rpe-slider" min="1" max="10" value="7" class="rpe-slider" />
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-btn" class="secondary-btn haptic-btn">Cancel</button>
+                    <button type="submit" id="save-btn" class="primary-btn haptic-btn">COMMIT DATA</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
