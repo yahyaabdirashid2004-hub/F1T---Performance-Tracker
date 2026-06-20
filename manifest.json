@@ -8,12 +8,12 @@
   "theme_color": "#e3000f",
   "icons": [
     {
-      "src": "assets/F1T LOGO.png",
+      "src": "assets/F1T LOGO (2).png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "assets/F1T LOGO.png",
+      "src": "assets/F1T LOGO (2).png",
       "sizes": "512x512",
       "type": "image/png"
     }
