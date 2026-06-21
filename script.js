@@ -29,6 +29,7 @@ let calendarDate = new Date();
 let selectedDateString = new Date().toISOString().split('T')[0];
 
 const el = id => document.getElementById(id);
+const escapeHtml = str => String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const motivationQuotes = [
     "The iron never lies.",
@@ -71,7 +72,7 @@ function triggerHaptic() {
 
 function notify(message) {
     if (appSettings.notifications && "Notification" in window && Notification.permission === "granted") {
-        new Notification("F1T Elite", { body: message, icon: '/assets/F1T LOGO (2).png' });
+        new Notification("F1T Elite", { body: message, icon: './assets/F1T LOGO (2).png' });
     }
 }
 
@@ -228,11 +229,12 @@ function setupSettingsTab() {
 function renderCustomExercisesList() {
     const list = el('custom-ex-list');
     if(!list) return;
-    list.innerHTML = Object.entries(appSettings.customExercises || {}).map(([name, group]) => 
-        `<span class="tag outline" style="display:inline-flex; align-items:center; gap:4px;">${name} <span style="color:var(--accent-primary)">(${group})</span> <button class="btn-icon text-danger" style="font-size:14px; padding:0; border:none; background:none;" onclick="removeCustomEx('${name}')">&times;</button></span>`
+    list.innerHTML = Object.entries(appSettings.customExercises || {}).map(([name, group]) =>
+        `<span class="tag outline" style="display:inline-flex; align-items:center; gap:4px;">${escapeHtml(name)} <span style="color:var(--accent-primary)">(${escapeHtml(group)})</span> <button class="btn-icon text-danger" style="font-size:14px; padding:0; border:none; background:none;" onclick="removeCustomEx('${encodeURIComponent(name)}')">&times;</button></span>`
     ).join('');
 }
-window.removeCustomEx = (name) => {
+window.removeCustomEx = (encodedName) => {
+    const name = decodeURIComponent(encodedName);
     delete appSettings.customExercises[name];
     localStorage.setItem('f1t_settings', JSON.stringify(appSettings));
     renderCustomExercisesList();
@@ -562,7 +564,7 @@ function setupForms() {
         const name = e.target.value;
         if(!name || !routines[name]) return;
         const date = el('date-input').value;
-        routines[name].forEach((ex, i) => workouts.push({ id: Date.now() + i, date, isRest: false, exercise: ex.exercise, sets: ex.sets, reps: ex.reps, weight: ex.weight, rpe: 7 }));
+        routines[name].forEach((ex, i) => workouts.push({ id: (Date.now() + i).toString(), date, isRest: false, exercise: ex.exercise, sets: ex.sets, reps: ex.reps, weight: ex.weight, rpe: 7 }));
         selectedDateString = date; saveData(); showToast(`Loaded ${name}.`); e.target.value = '';
     });
 
@@ -700,9 +702,9 @@ function renderRecentWorkouts() {
     
     if(!dayData.length) return list.innerHTML = '<p class="text-muted">No telemetry logged.</p>';
 
-    list.innerHTML = dayData.map(w => w.isRest ? 
-        `<div class="workout-item"><div class="workout-main"><span class="workout-name text-blue">Active Recovery</span><span class="workout-meta">${w.notes}</span></div><button class="btn-icon text-danger" style="border:none;" onclick="deleteWorkout('${w.id}')">&times;</button></div>` :
-        `<div class="workout-item"><div class="workout-main"><span class="workout-name">${w.exercise}</span><span class="workout-meta">RPE ${w.rpe} ${w.notes ? ` • ${w.notes}` : ''}</span></div><div style="display:flex; align-items:center; gap:16px;"><div class="workout-load">${w.sets}×${w.reps} @ ${w.weight}${appSettings.unit}</div><button class="btn-icon text-danger" style="border:none;" onclick="deleteWorkout('${w.id}')">&times;</button></div></div>`
+    list.innerHTML = dayData.map(w => w.isRest ?
+        `<div class="workout-item"><div class="workout-main"><span class="workout-name text-blue">Active Recovery</span><span class="workout-meta">${escapeHtml(w.notes)}</span></div><button class="btn-icon text-danger" style="border:none;" onclick="deleteWorkout('${w.id}')">&times;</button></div>` :
+        `<div class="workout-item"><div class="workout-main"><span class="workout-name">${escapeHtml(w.exercise)}</span><span class="workout-meta">RPE ${w.rpe} ${w.notes ? ` • ${escapeHtml(w.notes)}` : ''}</span></div><div style="display:flex; align-items:center; gap:16px;"><div class="workout-load">${w.sets}×${w.reps} @ ${w.weight}${appSettings.unit}</div><button class="btn-icon text-danger" style="border:none;" onclick="deleteWorkout('${w.id}')">&times;</button></div></div>`
     ).join('');
 }
 
@@ -835,7 +837,7 @@ function renderPRBoard() {
     
     board.innerHTML = exercises.map(ex => {
         const max = Math.max(...workouts.filter(w=>w.exercise === ex).map(w=>w.weight));
-        return `<div class="pr-card"><span class="pr-ex">${ex}</span><span class="pr-wt">${max}</span></div>`;
+        return `<div class="pr-card"><span class="pr-ex">${escapeHtml(ex)}</span><span class="pr-wt">${max}</span></div>`;
     }).join('');
 }
 
@@ -1018,7 +1020,7 @@ function openMetricModal(type) {
             let prs = {};
             workouts.forEach(w => { if(!w.isRest) { if(!prs[w.exercise] || w.weight > prs[w.exercise]) prs[w.exercise] = w.weight; } });
             Object.entries(prs).sort((a,b)=>b[1]-a[1]).forEach(([ex, wt]) => {
-                htmlList += `<div class="metric-detail-row"><span class="metric-detail-label">${ex}</span><span class="metric-detail-val" style="color:var(--warning);">${wt} <span class="metric-detail-sub">${appSettings.unit}</span></span></div>`;
+                htmlList += `<div class="metric-detail-row"><span class="metric-detail-label">${escapeHtml(ex)}</span><span class="metric-detail-val" style="color:var(--warning);">${wt} <span class="metric-detail-sub">${appSettings.unit}</span></span></div>`;
             });
             body.innerHTML = `<div class="modal-data-list" style="max-height: 60vh;">${htmlList}</div>`;
             modal.classList.remove('hidden');
@@ -1086,7 +1088,7 @@ function openMetricModal(type) {
             });
             const sortedEx = Object.keys(tops).sort((a,b)=>tops[b]-tops[a]).slice(0, 8);
             sortedEx.forEach(ex => {
-                htmlList += `<div class="metric-detail-row"><span class="metric-detail-label">${ex}</span><span class="metric-detail-val" style="color:#ffd700">${tops[ex]} <span class="metric-detail-sub">${appSettings.unit}</span></span></div>`;
+                htmlList += `<div class="metric-detail-row"><span class="metric-detail-label">${escapeHtml(ex)}</span><span class="metric-detail-val" style="color:#ffd700">${tops[ex]} <span class="metric-detail-sub">${appSettings.unit}</span></span></div>`;
             });
             chartConfig = {
                 type: 'bar',
